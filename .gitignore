@@ -1,0 +1,8 @@
+node_modules/
+.craft/
+.hyperframes/
+render-cache/
+renders/
+out/
+*.log
+.DS_Store

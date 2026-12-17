@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #16191d;
+        --grid: #31373d;
+        --ink: #f2eee7;
+        --dim: #9aa1a8;
+        --accent: #e8543f;
+        --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        --mono: "SF Mono", Menlo, ui-monospace, monospace;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+        font-family: var(--sans);
+        color: var(--ink);
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+      .wipe > .ln {
+        display: block;
+        clip-path: inset(0 0 100% 0);
+      }
+
+      /* ---- world: grid + chart, the only thing the camera moves ---- */
+      #world {
+        position: absolute;
+        inset: 0;
+        transform-origin: 1330px 610px;
+      }
+      #plate .grid {
+        position: absolute;
+        inset: -4000px;
+        background-image: repeating-linear-gradient(to right, var(--grid) 0 1.5px, transparent 1.5px 160px),
+          repeating-linear-gradient(to bottom, var(--grid) 0 1.5px, transparent 1.5px 160px);
+      }
+      #baseline {
+        position: absolute;
+        left: 192px;
+        width: 1536px;
+        top: 539px;
+        height: 3px;
+        background: var(--ink);
+      }
+      .bar {
+        position: absolute;
+        width: 220px;
+        background: #333b44;
+      }
+      #barC {
+        left: 320px;
+        top: 535px;
+        width: 220px;
+        height: 10px;
+        background: var(--ink);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+      #barAI {
+        left: 740px;
+        top: 204px;
+        height: 336px;
+        background: #333b44;
+        transform-origin: center bottom;
+        transform: scaleY(0);
+      }
+      #barAF {
+        left: 1160px;
+        top: 540px;
+        height: 119px;
+        transform-origin: center top;
+        transform: scaleY(0);
+      }
+      .ann {
+        position: absolute;
+      }
+      .val {
+        font-size: 64px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .lab {
+        position: absolute;
+        top: 720px;
+        font-family: var(--mono);
+        font-size: 32px;
+        line-height: 1;
+        letter-spacing: 0.02em;
+        color: var(--dim);
+        white-space: nowrap;
+      }
+
+      /* ---- type layers (screen space, never scaled) ---- */
+      #s1 .claim {
+        position: absolute;
+        left: 192px;
+        font-size: 92px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.035em;
+      }
+      #s1 .l1 {
+        top: 318px;
+      }
+      #s1 .l2w {
+        top: 420px;
+        height: 104px;
+      }
+      #s4 .stmt {
+        position: absolute;
+        left: 192px;
+        font-size: 112px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+      #s4 .m1 {
+        top: 358px;
+        height: 124px;
+      }
+      #s4 .m2 {
+        top: 478px;
+        height: 124px;
+      }
+      #s3 .num {
+        position: absolute;
+        left: 192px;
+        top: 560px;
+        font-size: 240px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+        color: var(--accent);
+      }
+      #s3 .minus {
+        position: absolute;
+        left: 192px;
+        top: 810px;
+        height: 84px;
+        font-size: 88px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        color: var(--accent);
+      }
+      #s5 .mark {
+        position: absolute;
+        left: 192px;
+        top: 460px;
+        width: 260px;
+        height: 6px;
+        background: var(--accent);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+      #s5 .srcline {
+        position: absolute;
+        left: 192px;
+        top: 500px;
+        height: 52px;
+        font-family: var(--mono);
+        font-size: 40px;
+        line-height: 1;
+        letter-spacing: 0.01em;
+        color: var(--dim);
+        white-space: nowrap;
+      }
+      #s5 .figs {
+        position: absolute;
+        right: 192px;
+        top: 500px;
+        font-family: var(--mono);
+        font-size: 56px;
+        line-height: 1;
+        letter-spacing: 0.01em;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        white-space: nowrap;
+        text-align: right;
+        opacity: 0;
+      }
+
+      /* ---- captions ---- */
+      .cap {
+        position: absolute;
+        inset: auto 0 76px 0;
+        text-align: center;
+        font-size: 46px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="film"
+      data-start="0"
+      data-duration="45"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div id="plate" class="clip" data-start="0" data-duration="45" data-track-index="0">
+        <div class="grid" data-layout-allow-overflow></div>
+      </div>
+
+      <div id="world" class="clip" data-start="6" data-duration="24" data-track-index="1">
+        <div id="chart" class="clip" data-start="6" data-duration="24" data-track-index="1">
+          <div id="baseline" data-layout-allow-overflow></div>
+          <div id="barC" class="bar" data-layout-allow-overflow></div>
+          <div id="barAI" class="bar" data-layout-allow-overflow></div>
+          <div id="barAF" class="bar"></div>
+
+          <div id="ann" class="clip" data-start="6" data-duration="12" data-track-index="2">
+            <div class="lab" style="left: 320px">control</div>
+            <div class="lab" style="left: 740px">with AI</div>
+            <div class="lab" style="left: 1160px">afterwards</div>
+
+            <div class="ann wipe" style="left: 344px; top: 452px; width: 200px">
+              <div class="val ln" id="v100">100</div>
+            </div>
+            <div class="ann wipe" style="left: 764px; top: 120px; width: 200px">
+              <div class="val ln" id="v148">148</div>
+            </div>
+            <div class="ann wipe" style="left: 1160px; top: 560px; width: 220px; text-align: right">
+              <div class="val ln" id="v83s" style="font-size: 52px; padding-right: 22px">83</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="s1" class="clip" data-start="0" data-duration="6" data-track-index="3">
+        <div class="claim l1">AI raises what you produce.</div>
+        <div class="claim l2w wipe"><div class="ln" id="l2ln">It lowers what you can do alone.</div></div>
+      </div>
+
+      <div id="s3" class="clip" data-start="18" data-duration="12" data-track-index="4">
+        <div class="num" id="num">100</div>
+        <div class="minus wipe"><div class="ln" id="minusln">−17 %</div></div>
+      </div>
+
+      <div id="s4" class="clip" data-start="30" data-duration="12" data-track-index="5">
+        <div class="stmt m1"><div class="ln" id="s4ln1">Assisted performance</div></div>
+        <div class="stmt m2 mask"><div class="ln" id="s4ln2">is not independent competence.</div></div>
+      </div>
+
+      <div id="s5" class="clip" data-start="42" data-duration="3" data-track-index="6">
+        <div class="mark" id="mark"></div>
+        <div class="srcline"><div class="ln" id="srcln">Bastani et al., PNAS, 2025</div></div>
+        <div class="figs" id="figs">+48 % &nbsp;&nbsp; −17 %</div>
+      </div>
+
+      <div id="caps" class="clip" data-start="0" data-duration="45" data-track-index="7">
+        <div class="cap clip" id="cap01" data-start="0.22" data-duration="1.3">Cognitive debt is</div>
+        <div class="cap clip" id="cap02" data-start="1.54" data-duration="1.3">the gap between</div>
+        <div class="cap clip" id="cap03" data-start="2.86" data-duration="1.3">what you produce</div>
+        <div class="cap clip" id="cap04" data-start="4.18" data-duration="1.3">and what you</div>
+        <div class="cap clip" id="cap05" data-start="5.5" data-duration="1.0">understand alone.</div>
+        <div class="cap clip" id="cap06" data-start="6.52" data-duration="1.3">Nearly 1,000 students,</div>
+        <div class="cap clip" id="cap07" data-start="7.84" data-duration="0.96">randomized, mathematics.</div>
+        <div class="cap clip" id="cap08" data-start="8.82" data-duration="1.3">Practice with AI:</div>
+        <div class="cap clip" id="cap09" data-start="10.14" data-duration="1.5">performance up 48 %.</div>
+        <div class="cap clip" id="cap10" data-start="11.66" data-duration="1.3">Then, without it,</div>
+        <div class="cap clip" id="cap11" data-start="12.98" data-duration="1.7">performance down 17 %.</div>
+        <div class="cap clip" id="cap12" data-start="14.7" data-duration="1.2">Control is 100.</div>
+        <div class="cap clip" id="cap13" data-start="15.92" data-duration="1.1">Everything else</div>
+        <div class="cap clip" id="cap14" data-start="17.04" data-duration="1.2">is measured against</div>
+        <div class="cap clip" id="cap15" data-start="18.26" data-duration="1.0">that line.</div>
+        <div class="cap clip" id="cap16" data-start="19.28" data-duration="1.1">Unassisted, afterwards:</div>
+        <div class="cap clip" id="cap17" data-start="20.4" data-duration="1.4">the score is 83.</div>
+        <div class="cap clip" id="cap18" data-start="21.82" data-duration="1.3">Minus 17 %.</div>
+        <div class="cap clip" id="cap19" data-start="23.14" data-duration="1.3">The gain was</div>
+        <div class="cap clip" id="cap20" data-start="24.46" data-duration="1.3">real. So is</div>
+        <div class="cap clip" id="cap21" data-start="25.78" data-duration="1.0">the loss.</div>
+        <div class="cap clip" id="cap22" data-start="26.8" data-duration="1.3">They are not</div>
+        <div class="cap clip" id="cap23" data-start="28.12" data-duration="1.3">the same thing.</div>
+        <div class="cap clip" id="cap24" data-start="29.44" data-duration="1.3">A proposed concept,</div>
+        <div class="cap clip" id="cap25" data-start="30.76" data-duration="1.3">not a validated</div>
+        <div class="cap clip" id="cap26" data-start="32.08" data-duration="0.8">metric.</div>
+        <div class="cap clip" id="cap27" data-start="32.9" data-duration="1.3">The evidence supports</div>
+        <div class="cap clip" id="cap28" data-start="34.22" data-duration="1.3">impaired skill acquisition,</div>
+        <div class="cap clip" id="cap29" data-start="35.54" data-duration="1.3">not inevitable decline.</div>
+        <div class="cap clip" id="cap30" data-start="36.86" data-duration="1.1">Learning-oriented AI</div>
+        <div class="cap clip" id="cap31" data-start="37.98" data-duration="1.3">helps; it is</div>
+        <div class="cap clip" id="cap32" data-start="39.3" data-duration="1.3">not more struggle,</div>
+        <div class="cap clip" id="cap33" data-start="40.62" data-duration="1.3">but more productive</div>
+        <div class="cap clip" id="cap34" data-start="41.94" data-duration="1.06">cognitive engagement.</div>
+        <div class="cap clip" id="cap35" data-start="42.98" data-duration="2.02">what you become.</div>
+      </div>
+      </div>
+
+      <audio
+        id="bed"
+        src="assets/bed.mp3"
+        data-start="0"
+        data-duration="45"
+        data-volume="1"
+        data-track-index="9"
+      ></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // ---- shot 1 — the claim; line 1 has been landed since frame 0 ----
+      tl.fromTo("#l2ln", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.5, ease: "power4.out" }, 1.3);
+
+      // ---- shot 2 — three columns against the 100 line ----
+      tl.fromTo("#barC", { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: "power3.out" }, 6.5);
+      tl.fromTo("#v100", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.3, ease: "power4.out" }, 7.25);
+      tl.fromTo("#barAI", { scaleY: 0 }, { scaleY: 1, duration: 2, ease: "power3.out" }, 7.4);
+      tl.fromTo("#v148", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.3, ease: "power4.out" }, 9.42);
+      tl.fromTo("#barAF", { scaleY: 0 }, { scaleY: 1, duration: 2.2, ease: "back.out(1.15)" }, 9.6);
+      tl.fromTo("#v83s", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.28, ease: "power4.out" }, 11.62);
+
+      // ---- shot 3 — one camera push; the value counts, the label lands ----
+      tl.fromTo("#world", { scale: 1 }, { scale: 4.2, duration: 9, ease: "power1.inOut" }, 18.0);
+      const counted = { v: 100 };
+      tl.to(
+        counted,
+        {
+          v: 83,
+          duration: 3.75,
+          ease: "power1.inOut",
+          onUpdate() {
+            document.getElementById("num").textContent = String(Math.round(counted.v));
+          },
+        },
+        18.15,
+      );
+      tl.to("#barAF", { backgroundColor: "#e8543f", duration: 0.18, ease: "none" }, 21.85);
+      tl.fromTo("#minusln", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.45, ease: "power4.out" }, 22.15);
+
+      // ---- shot 4 — what it means; two lines, then dead still ----
+      tl.fromTo("#s4ln2", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.5, ease: "power4.out" }, 31.95);
+
+      // ---- shot 5 — source line and closing mark ----
+      tl.fromTo("#mark", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, 42.12);
+      tl.to("#figs", { opacity: 1, duration: 0.2, ease: "none" }, 42.9);
+
+      window.__timelines["film"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

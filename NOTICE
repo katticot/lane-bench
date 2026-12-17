@@ -1,0 +1,25 @@
+NOTICE
+======
+
+Portions of this repository are adapted from HeyGen's HyperFrames agent skill pack:
+
+  HyperFrames — https://github.com/heygen-com/hyperframes
+  Copyright HeyGen. Licensed under the Apache License, Version 2.0.
+  https://www.apache.org/licenses/LICENSE-2.0
+
+Specifically:
+
+  scripts/check.mjs   the self-check gate (empty first frame, dead stretches, caption band,
+                      title-safe margins, band contrast, EBU R128 loudness and true peak) is a
+                      port of HyperFrames' review-and-check discipline to a framework-agnostic,
+                      pixel-based script. The rules were written against that pack's references.
+  docs/hyperframes/   SPEC, STORYBOARD and REVIEW were produced by an agent instructed with
+                      HyperFrames' craft references; the document shape follows them.
+
+The HyperFrames renderer itself is not vendored here. lanes/hyperframes/ is a project authored
+against the public HyperFrames CLI (`npx hyperframes@0.10.46`), which the reader installs separately.
+
+Everything else — the briefs, the harness scripts, the Remotion lane, the films, and the comparison
+in README.md — is original work under the MIT licence in LICENSE.
+
+If you reuse the adapted material, keep this NOTICE and the Apache 2.0 attribution.
